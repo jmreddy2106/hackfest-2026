@@ -2,12 +2,25 @@ from flask import Flask, jsonify
 from flask_cors import CORS
 from cassandra.cluster import Cluster
 import os
+import time
 
 app = Flask(__name__)
 CORS(app)
 
-cluster = Cluster([os.getenv('CASSANDRA_HOSTS', 'cassandra')])
-session = cluster.connect('hospital')
+def connect_with_retry():
+    host = os.getenv("CASSANDRA_HOSTS", "cassandra")
+    while True:
+        try:
+            cluster = Cluster([host])
+            session = cluster.connect()
+            print("Connected to Cassandra!")
+            return session
+        except Exception as e:
+            print("Cassandra not ready, retrying in 5 seconds...")
+            time.sleep(5)
+
+
+session = connect_with_retry()
 
 # @app.route('/api/insights', methods=['GET'])
 # def get_insights():
