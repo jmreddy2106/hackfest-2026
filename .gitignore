@@ -9,6 +9,7 @@ venv/
 .env
 path/to/your/venv/
 
+
 # Node
 react-frontend/node_modules/
 npm-debug.log
@@ -17,9 +18,9 @@ yarn-error.log
 
 # Docker
 *.log
-docker-compose.override.yml
 
 # IDE
 .vscode/
 .idea/
 .DS_Store
+

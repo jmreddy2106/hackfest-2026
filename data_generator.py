@@ -17,6 +17,9 @@ event_types = [
     "incident"
 ]
 
+# For generating location names
+locations = ["Wing A", "Wing B", "Room 101", "Room 202", "ICU Bay 1", "ER Bay 3", "Surgery Suite 5"]
+
 while True:
     now = time.time()
     dt_now = datetime.utcnow().isoformat()
@@ -27,11 +30,14 @@ while True:
         "ingest_time": dt_now,
         "department": random.choice(departments),
         "event_type": random.choice(event_types),
+        "location": random.choice(locations),               # always present
+        "source_system": "simulator"                         # constant
     }
 
     # Add conditional fields based on event type
     if event["event_type"] in ["admission", "discharge", "wait_start", "wait_end"]:
         event["patient_id"] = f"P{random.randint(10000, 99999)}"
+        event["bed_id"] = f"BED-{random.randint(100, 999)}"      # added bed_id
         event["bed_occupancy"] = random.randint(45, 98)
         if event["event_type"] in ["wait_start", "wait_end"]:
             event["wait_duration"] = random.randint(120, 5400) if event["event_type"] == "wait_end" else 0  # seconds
@@ -50,11 +56,11 @@ while True:
         event["incident_type"] = random.choice(["fall", "medication_error", "infection_risk", "pressure_ulcer"])
         event["severity"] = random.choice(["low", "medium", "high"])
 
-    # Generic fields sometimes
+    # Generic numeric value (e.g., temperature, heart rate) – optional
     if random.random() > 0.7:
-        event["value"] = round(random.uniform(35.0, 180.0), 1)   # e.g. temp, HR
+        event["value"] = round(random.uniform(35.0, 180.0), 1)
 
     producer.send('raw-hospital-data', event)
-    print(f"→ {event['event_type']} @ {event['department']}")
+    print(f"→ {event['event_type']} @ {event['department']} (location: {event['location']})")
 
     time.sleep(random.uniform(0.4, 1.8))   # ~40–150 events per minute

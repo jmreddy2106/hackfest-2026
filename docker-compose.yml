@@ -32,18 +32,13 @@ services:
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
 
   cassandra:
-    image: bitnami/cassandra:latest
+    image: cassandra:4.1
     container_name: cassandra
     ports:
       - "9042:9042"
-    environment:
-      - CASSANDRA_CLUSTER_NAME=HospitalCluster
-      - CASSANDRA_DATACENTER=datacenter1
-      - CASSANDRA_RACK=rack1
-      - ALLOW_EMPTY_PASSWORD=yes
     volumes:
-      - cassandra-data:/bitnami/cassandra
-      - ./cassandra-init:/docker-entrypoint-initdb.d
+      - cassandra-data:/var/lib/cassandra
+
 
   grafana:
     image: grafana/grafana:10.4.0

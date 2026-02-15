@@ -13,10 +13,56 @@ def connect_with_retry():
         try:
             cluster = Cluster([host])
             session = cluster.connect()
-            print("Connected to Cassandra!")
+            # Create keyspace if not exists
+            session.execute("""
+                CREATE KEYSPACE IF NOT EXISTS hospital 
+                WITH replication = {'class': 'SimpleStrategy', 'replication_factor': 1}
+            """)
+            session.set_keyspace('hospital')
+            # Create tables
+            session.execute("""
+                CREATE TABLE IF NOT EXISTS hospital.insights_by_department (
+                            department text,
+                            window_start timestamp,
+                            alert text,
+                            avg_occupancy double,
+                            avg_wait_time double,
+                            incident_count int,
+                            max_occupancy double,
+                            staff_ratio double,
+                            update_time timestamp,
+                            PRIMARY KEY (department, window_start)
+                    ) WITH CLUSTERING ORDER BY (window_start DESC);
+
+                """)
+            session.execute("""
+                CREATE TABLE IF NOT EXISTS raw_events (
+                    id              uuid PRIMARY KEY,
+                    event_time      timestamp,
+                    ingest_time     timestamp,
+                    department      text,
+                    event_type      text,
+                    patient_id      text,
+                    bed_id          text,
+                    wait_duration   int,
+                    bed_occupancy   int,
+                    staff_id        text,
+                    staff_count     int,
+                    patient_load    int,
+                    equipment_type  text,
+                    equipment_id    text,
+                    equipment_status text,
+                    incident_type   text,
+                    severity        text,
+                    location        text,
+                    value           double,
+                    source_system   text
+                )
+            """)
+            print("Connected to Cassandra and ensured schema exists!")
             return session
         except Exception as e:
-            print("Cassandra not ready, retrying in 5 seconds...")
+            print(f"Cassandra not ready or schema error: {e}. Retrying in 5 seconds...")
             time.sleep(5)
 
 
@@ -33,9 +79,10 @@ def get_insights():
     rows = session.execute("""
         SELECT window_start, department, avg_occupancy, max_occupancy,
                avg_wait_time, staff_ratio, incident_count, alert, update_time
-        FROM insights
+        FROM insights_by_department
+        WHERE department = 'ICU'
         ORDER BY window_start DESC
-        LIMIT 40
+        LIMIT 40;
     """)
     result = [
         {
