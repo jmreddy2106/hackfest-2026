@@ -52,8 +52,9 @@ df = spark.readStream \
     .format("kafka") \
     .option("kafka.bootstrap.servers", "localhost:29092") \
     .option("subscribe", "raw-hospital-data") \
-    .option("startingOffsets", "latest").load()
-    # .option("failOnDataLoss", "false") 
+    .option("startingOffsets", "latest")\
+    .option("failOnDataLoss", "false") \
+        .load()
 
 parsed_df = df.select(
     from_json(col("value").cast("string"), schema).alias("data")

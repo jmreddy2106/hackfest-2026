@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, jsonify, request
 from flask_cors import CORS
 from cassandra.cluster import Cluster
 import os
@@ -76,14 +76,16 @@ session = connect_with_retry()
 
 @app.route('/api/insights', methods=['GET'])
 def get_insights():
-    rows = session.execute("""
+    department = request.args.get('department', 'ICU')
+    query = """
         SELECT window_start, department, avg_occupancy, max_occupancy,
                avg_wait_time, staff_ratio, incident_count, alert, update_time
         FROM insights_by_department
-        WHERE department = 'ICU'
+        WHERE department = %s
         ORDER BY window_start DESC
         LIMIT 40;
-    """)
+    """
+    rows = session.execute(query, (department,))
     result = [
         {
             "window_start": row.window_start.isoformat() if row.window_start else None,
