@@ -134,6 +134,8 @@ open http://localhost:3001
 open http://localhost:3000
 # login: admin / admin123
 
+# Kill entire container 
+docker compose down -v
 ```
 
 ---
